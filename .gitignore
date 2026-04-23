@@ -1,0 +1,15 @@
+nextcloud/
+nextcloud-db/
+openwebui/
+jellyfin/cache/
+jellyfin/config/
+jellyfin/data/
+jackett/
+sonarr/
+radarr/
+qbittorrent/downloads/
+*.log
+.env
+*.db
+__pycache__/
+*.pyc

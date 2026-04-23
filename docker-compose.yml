@@ -1,0 +1,162 @@
+services:
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:latest
+    container_name: qbittorrent
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Europe/Lisbon
+      - WEBUI_PORT=8080
+      - TORRENTING_PORT=6881
+    volumes:
+      - ./config/qbittorrent:/config
+      - ./downloads:/downloads
+      - ./tv:/tv
+      - ./movies:/movies
+    ports:
+      - 8080:8080
+      - 6881:6881
+      - 6881:6881/udp
+    restart: unless-stopped
+    networks:
+      - media-network
+
+  stremio-server:
+    image: stremio/server:latest
+    container_name: stremio-server
+    environment:
+      - NO_CORS=1
+    volumes:
+      - ./config/stremio-server:/root/.stremio-server
+      - ./downloads:/downloads
+      - ./movies:/movies
+      - ./tv:/tv
+    ports:
+      - 11470:11470
+      - 12470:12470
+    restart: unless-stopped
+    networks:
+      - media-network
+
+  jackett:
+    image: lscr.io/linuxserver/jackett:latest
+    container_name: jackett
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Europe/Lisbon
+    volumes:
+      - ./config/jackett:/config
+      - ./downloads:/downloads
+    ports:
+      - 9117:9117
+    restart: unless-stopped
+    networks:
+      - media-network
+
+  jellyfin:
+    image: lscr.io/linuxserver/jellyfin:latest
+    container_name: jellyfin
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Europe/Lisbon
+    volumes:
+      - ./config/jellyfin:/config
+      - ./tv:/data/tvshows
+      - ./movies:/data/movies
+      - ./downloads:/data/downloads
+    ports:
+      - 8096:8096
+    devices:
+      - /dev/dri:/dev/dri
+    restart: unless-stopped
+    networks:
+      - media-network
+
+  sonarr:
+    image: lscr.io/linuxserver/sonarr:latest
+    container_name: sonarr
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Europe/Lisbon
+    volumes:
+      - ./config/sonarr:/config
+      - ./tv:/tv
+      - ./downloads:/downloads
+    ports:
+      - 8989:8989
+    restart: unless-stopped
+    networks:
+      - media-network
+
+  radarr:
+    image: lscr.io/linuxserver/radarr:latest
+    container_name: radarr
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Europe/Lisbon
+    volumes:
+      - ./config/radarr:/config
+      - ./movies:/movies
+      - ./downloads:/downloads
+    ports:
+      - 7878:7878
+    restart: unless-stopped
+    networks:
+      - media-network
+
+  nextcloud-db:
+    image: postgres:16-alpine
+    container_name: nextcloud-db
+    environment:
+      - POSTGRES_DB=nextcloud
+      - POSTGRES_USER=nextcloud
+      - POSTGRES_PASSWORD=nextcloud_secret_db_pass
+    volumes:
+      - ./nextcloud-db:/var/lib/postgresql/data
+    restart: unless-stopped
+    networks:
+      - media-network
+
+  nextcloud-redis:
+    image: redis:7-alpine
+    container_name: nextcloud-redis
+    restart: unless-stopped
+    networks:
+      - media-network
+
+  nextcloud-app:
+    image: nextcloud:latest
+    container_name: nextcloud-app
+    environment:
+      - POSTGRES_HOST=nextcloud-db
+      - POSTGRES_DB=nextcloud
+      - POSTGRES_USER=nextcloud
+      - POSTGRES_PASSWORD=nextcloud_secret_db_pass
+      - NEXTCLOUD_ADMIN_USER=admin
+      - NEXTCLOUD_ADMIN_PASSWORD=nextcloud_admin_pass
+      - NEXTCLOUD_TRUSTED_DOMAINS=192.168.1.194 nextcloud.permanganato.pt permanganato.pt
+      - REDIS_HOST=nextcloud-redis
+      - NEXTCLOUD_DATA_DIR=/vault/nextcloud
+    volumes:
+      - ./nextcloud:/var/www/html
+      - nextcloud-data:/vault/nextcloud
+    ports:
+      - 8081:80
+    depends_on:
+      - nextcloud-db
+      - nextcloud-redis
+    restart: unless-stopped
+    networks:
+      - media-network
+
+networks:
+  media-network:
+    driver: bridge
+
+volumes:
+  nextcloud-data:
+    driver: local
